@@ -20,7 +20,7 @@ main{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(au
 <script>
 "use strict";
 // Read-only dashboard (conorbronsdon/headroom readonly-credentials). Every value from the API is set with textContent.
-const SOURCES=[location.origin,"http://127.0.0.1:7824"];
+const SOURCES=["/api/v1/usage","/api/v1/peer-usage"];
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 function until(iso){if(!iso)return"";const ms=new Date(iso)-Date.now();if(!(ms>0))return"resetting";const m=Math.round(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?`${d}d ${h}h`:h?`${h}h ${mm}m`:`${mm}m`}
 function color(u){return u>=90?"var(--crit)":u>=70?"var(--watch)":"var(--ok)"}
@@ -44,7 +44,7 @@ function card(p){
   return c}
 async function load(){
   const all=[],notes=[];
-  for(const s of SOURCES){try{const r=await fetch(s+"/api/v1/usage",{cache:"no-store"});if(!r.ok){notes.push(`${s}: HTTP ${r.status}`);continue}const j=await r.json();if(Array.isArray(j))all.push(...j)}catch(e){if(s===location.origin)notes.push("server unreachable")}}
+  for(const s of SOURCES){try{const r=await fetch(s,{cache:"no-store"});if(!r.ok){notes.push(`${s}: HTTP ${r.status}`);continue}const j=await r.json();if(Array.isArray(j))all.push(...j)}catch(e){if(s==="/api/v1/usage")notes.push("server unreachable")}}
   const main=document.getElementById("cards");main.replaceChildren(...all.map(card));
   document.getElementById("meta").textContent=`updated ${new Date().toLocaleTimeString()} · ${all.length} provider rows`+(notes.length?" · "+notes.join("; "):"")}
 load();setInterval(load,60000);

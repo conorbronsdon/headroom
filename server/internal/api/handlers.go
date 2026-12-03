@@ -80,11 +80,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.route(w, r, http.MethodGet, h.dashboard)
 			return
 		}
-		if path == "/api/v1/usage" && r.Method == http.MethodGet {
-			if origin := r.Header.Get("Origin"); dashboardOrigin(origin) {
-				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Vary", "Origin")
-			}
+		if path == "/api/v1/peer-usage" {
+			h.route(w, r, http.MethodGet, h.peerUsage)
+			return
 		}
 	}
 	if path == "/api/v1/tls/proof" {

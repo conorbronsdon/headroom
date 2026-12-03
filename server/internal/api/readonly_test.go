@@ -61,11 +61,29 @@ func TestReadOnlyDashboardServedOnLoopbackOnly(t *testing.T) {
 	}
 }
 
-func TestDashboardOriginAllowlist(t *testing.T) {
-	for origin, want := range map[string]bool{"http://127.0.0.1:7823": true, "http://localhost:7824": true,
-		"http://127.0.0.1:9999": false, "https://127.0.0.1:7823": false, "http://evil.com": false, "null": false, "": false} {
-		if got := dashboardOrigin(origin); got != want {
-			t.Errorf("dashboardOrigin(%q) = %v, want %v", origin, got, want)
+func TestPeerUsageRelaysOnlyAJSONListFromTheFixedPeer(t *testing.T) {
+	readOnlyBuild = true
+	t.Cleanup(func() { readOnlyBuild = false })
+	old := peerUsageURL
+	t.Cleanup(func() { peerUsageURL = old })
+	for body, want := range map[string]string{`[{"provider_name":"Grok"}]`: `[{"provider_name":"Grok"}]`, `{"not":"a list"}`: `[]`, `<html>`: `[]`} {
+		peer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
+		peerUsageURL = peer.URL + "/api/v1/usage"
+		req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7823/api/v1/peer-usage", nil)
+		req.Host = "127.0.0.1:7823"
+		rec := httptest.NewRecorder()
+		(&handler{}).ServeHTTP(rec, req)
+		peer.Close()
+		if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != want {
+			t.Errorf("peer body %q: got %d %q, want %q", body, rec.Code, got, want)
 		}
+	}
+	peerUsageURL = "http://127.0.0.1:1/api/v1/usage" // nothing listens: empty list, not an error
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7823/api/v1/peer-usage", nil)
+	req.Host = "127.0.0.1:7823"
+	rec := httptest.NewRecorder()
+	(&handler{}).ServeHTTP(rec, req)
+	if strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("down peer: %q", rec.Body.String())
 	}
 }
