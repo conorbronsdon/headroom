@@ -194,7 +194,7 @@ func doRequest(ctx context.Context, home string, request requestFrame) (int, []b
 	client := &http.Client{Transport: transport, Timeout: requestTimeout, CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 		return errors.New("redirect disabled")
 	}}
-	httpRequest, err := http.NewRequestWithContext(ctx, request.Method, "http://headroom"+request.Path, bytes.NewReader(request.Body))
+	httpRequest, err := http.NewRequestWithContext(ctx, request.Method, "http://localhost"+request.Path, bytes.NewReader(request.Body))
 	if err != nil {
 		return 0, nil, err
 	}

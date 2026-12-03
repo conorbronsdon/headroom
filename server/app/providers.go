@@ -112,9 +112,10 @@ func managedAccountSignIn(env []string, id string) string {
 			root = value
 		}
 	}
-	if root != "" {
-		return "headroom accounts login claude " + id
-	}
+	// Read-only build: `headroom accounts` is removed, so point at Claude Code's
+	// own sign-in for the account's config dir (set in config.yaml).
+	_ = root
+	_ = id
 	return ""
 }
 

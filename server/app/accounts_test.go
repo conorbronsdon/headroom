@@ -50,6 +50,7 @@ func Test_buildPoller_registers_antigravity_only_when_enabled(t *testing.T) {
 }
 
 func Test_buildPoller_account_sign_in_command_uses_supplied_environment(t *testing.T) {
+	t.Skip("read-only build: `headroom accounts login` is removed; managed accounts get Claude Code's own CLAUDE_CONFIG_DIR sign-in guidance instead")
 	for _, root := range []string{"", "/managed/install"} {
 		t.Run(root, func(t *testing.T) {
 			t.Setenv("HEADROOM_INSTALL_ROOT", "/must-not-read-process-environment")

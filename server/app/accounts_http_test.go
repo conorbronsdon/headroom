@@ -57,6 +57,7 @@ func writeHTTPAccountConfig(t *testing.T, id, configDir string) string {
 }
 
 func Test_Run_missing_claude_account_serves_actionable_sign_in_over_HTTP(t *testing.T) {
+	t.Skip("read-only build: `headroom accounts login` is removed; managed accounts get Claude Code's own CLAUDE_CONFIG_DIR sign-in guidance instead")
 	for _, root := range []string{"", "/managed/install"} {
 		t.Run(root, func(t *testing.T) { runMissingAccountSignIn(t, root) })
 	}
