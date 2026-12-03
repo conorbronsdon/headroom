@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -45,8 +46,37 @@ type handler struct {
 	automation     *resetauto.Automation
 }
 
+// readOnlyBuild disables every route that spends resets, arms automatic resets,
+// or stores credentials pushed by a desktop client (conorbronsdon/headroom
+// readonly-credentials). Usage reads stay available.
+var readOnlyBuild = true
+
+// loopbackHost reports whether the request's Host names this machine, so a
+// DNS-rebinding page served from another origin cannot read the local API.
+func loopbackHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.Trim(strings.ToLower(host), "[]")
+	switch host {
+	case "127.0.0.1", "localhost", "::1":
+		return true
+	}
+	return false
+}
+
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
+	if readOnlyBuild {
+		if h.authToken == "" && !loopbackHost(r.Host) {
+			writeError(w, http.StatusForbidden, "host not allowed")
+			return
+		}
+		if strings.HasPrefix(path, "/api/v1/providers/") {
+			writeError(w, http.StatusForbidden, "disabled in the read-only build")
+			return
+		}
+	}
 	if path == "/api/v1/tls/proof" {
 		h.route(w, r, http.MethodGet, h.tlsProof)
 		return

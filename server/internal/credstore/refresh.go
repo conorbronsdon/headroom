@@ -33,6 +33,9 @@ func Refresh(ctx context.Context, path string, prepare func(current []byte) (Mut
 	if prepare == nil {
 		return ErrNilMutator
 	}
+	if ReadOnlyCredentials {
+		return ReadOnlyRefusal(path)
+	}
 	target, err := resolveFileTarget(path, 0)
 	if err != nil {
 		return err

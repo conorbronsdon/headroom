@@ -3,6 +3,8 @@ package claude
 import (
 	"os"
 	"testing"
+
+	"github.com/AaronFeledy/claude-usage-widget/server/internal/credstore"
 )
 
 // realUserHome is HOME before TestMain replaced it, for the opt-in macOS
@@ -20,6 +22,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	wslHomeDiscoveryEnabled = false
+	// Upstream tests exercise refresh; the read-only build tests flip it back on.
+	credstore.ReadOnlyCredentials = false
 	for _, key := range []string{"HOME", "USERPROFILE"} {
 		if err := os.Setenv(key, home); err != nil {
 			panic(err)

@@ -36,6 +36,8 @@ func (r NotWritableReason) Phrase() string {
 		return "replacing the credentials file is not permitted"
 	case ReasonLockUnsupported:
 		return "Windows can't lock files in this location"
+	case ReasonReadOnlyBuild:
+		return "this read-only Headroom build never refreshes sign-ins; open the provider's own CLI to refresh"
 	default:
 		return "the credentials file cannot be replaced"
 	}

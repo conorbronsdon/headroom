@@ -56,6 +56,10 @@ func (s fileStore) unchanged(ctx context.Context, snapshot credstore.Snapshot) (
 // without an exchange.
 func (s fileStore) refresh(ctx context.Context, spent credstore.TokenPair,
 	exchange func(file []byte) (credentialUpdate, error)) (outcome credstore.Outcome, err error) {
+	if credstore.ReadOnlyCredentials {
+		// Read-only build: never take Claude Code's refresh lock or exchange.
+		return credstore.Adopted, credstore.ReadOnlyRefusal(s.path)
+	}
 	var lock *claudeCodeLock
 	if s.claudeCodeDir != "" {
 		lock, err = acquireClaudeCodeLock(ctx, s.claudeCodeDir, s.lockConfig)
