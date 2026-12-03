@@ -76,6 +76,16 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "disabled in the read-only build")
 			return
 		}
+		if path == "/" {
+			h.route(w, r, http.MethodGet, h.dashboard)
+			return
+		}
+		if path == "/api/v1/usage" && r.Method == http.MethodGet {
+			if origin := r.Header.Get("Origin"); dashboardOrigin(origin) {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Vary", "Origin")
+			}
+		}
 	}
 	if path == "/api/v1/tls/proof" {
 		h.route(w, r, http.MethodGet, h.tlsProof)

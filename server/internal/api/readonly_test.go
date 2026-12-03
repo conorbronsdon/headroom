@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -36,6 +37,35 @@ func TestLoopbackHost(t *testing.T) {
 		"headroom": false, "127.0.0.1.nip.io": false, "evil.com": false, "": false} {
 		if got := loopbackHost(host); got != want {
 			t.Errorf("loopbackHost(%q) = %v, want %v", host, got, want)
+		}
+	}
+}
+
+func TestReadOnlyDashboardServedOnLoopbackOnly(t *testing.T) {
+	readOnlyBuild = true
+	t.Cleanup(func() { readOnlyBuild = false })
+	h := &handler{}
+	get := func(host string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "http://"+host+"/", nil)
+		req.Host = host
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := get("127.0.0.1:7823"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "<title>Headroom</title>") ||
+		!strings.Contains(rec.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+		t.Fatalf("loopback dashboard: %d %q", rec.Code, rec.Header())
+	}
+	if rec := get("rebind.example:7823"); rec.Code != http.StatusForbidden {
+		t.Fatalf("foreign host dashboard: %d", rec.Code)
+	}
+}
+
+func TestDashboardOriginAllowlist(t *testing.T) {
+	for origin, want := range map[string]bool{"http://127.0.0.1:7823": true, "http://localhost:7824": true,
+		"http://127.0.0.1:9999": false, "https://127.0.0.1:7823": false, "http://evil.com": false, "null": false, "": false} {
+		if got := dashboardOrigin(origin); got != want {
+			t.Errorf("dashboardOrigin(%q) = %v, want %v", origin, got, want)
 		}
 	}
 }

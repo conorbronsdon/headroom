@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headroom</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--fg:#18202c;--muted:#5d6676;--line:#dde1e8;--ok:#2b8a3e;--watch:#b8860b;--crit:#c92a2a;--bar:#e6e9ef}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--card:#191e27;--fg:#e3e7ee;--muted:#99a2b1;--line:#2b3240;--ok:#69c27c;--watch:#e0b84a;--crit:#ff6b6b;--bar:#262d3a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px max(16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1100px;margin:0 auto 14px}
+h1{font-size:20px;margin:0}#meta{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0}.sub{color:var(--muted);font-size:12px;margin:2px 0 10px}
+.b{margin:8px 0}.row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.track{height:8px;background:var(--bar);border-radius:4px;overflow:hidden;margin:4px 0;position:relative}
+.fill{height:100%;border-radius:4px}.pace{position:absolute;top:-2px;width:2px;height:12px;background:var(--fg);opacity:.6}
+.small{color:var(--muted);font-size:12px}.err{color:var(--crit);font-size:13px}
+</style></head><body>
+<header><h1>Headroom</h1><span id="meta">loading…</span></header>
+<main id="cards"></main>
+<script>
+"use strict";
+// Read-only dashboard (conorbronsdon/headroom readonly-credentials). Every value from the API is set with textContent.
+const SOURCES=[location.origin,"http://127.0.0.1:7824"];
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+function until(iso){if(!iso)return"";const ms=new Date(iso)-Date.now();if(!(ms>0))return"resetting";const m=Math.round(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?`${d}d ${h}h`:h?`${h}h ${mm}m`:`${mm}m`}
+function color(u){return u>=90?"var(--crit)":u>=70?"var(--watch)":"var(--ok)"}
+function pace(b){if(!b.starts_at||!b.resets_at)return null;const s=new Date(b.starts_at),e=new Date(b.resets_at),n=Date.now();if(!(e>s))return null;return Math.max(0,Math.min(100,(n-s)/(e-s)*100))}
+function card(p){
+  const c=el("div","card");
+  const name=p.account&&p.account.label?`${p.provider_name} · ${p.account.label}`:p.provider_name;
+  c.appendChild(el("h2",null,name));c.appendChild(el("div","sub",[p.subtitle,p.auth&&p.auth.source&&p.auth.source.name].filter(Boolean).join(" · ")));
+  if(p.error||!p.is_success){const msg=(p.error&&(p.error.message||p.error.kind||JSON.stringify(p.error)))||"no usage";c.appendChild(el("div","err",String(msg)));
+    if(p.auth&&p.auth.sign_in_command)c.appendChild(el("div","small","Sign in: "+p.auth.sign_in_command));return c}
+  for(const b of p.buckets||[]){
+    const d=el("div","b");const pct=Number(b.utilization);
+    const r=el("div","row");r.appendChild(el("span",null,b.label||b.id));
+    const isPct=b.measurement!=="status"&&Number.isFinite(pct);
+    r.appendChild(el("span",null,isPct?`${pct.toFixed(0)}% used`:(b.status_text||"")));d.appendChild(r);
+    if(isPct){const t=el("div","track"),f=el("div","fill");f.style.width=Math.max(0,Math.min(100,pct))+"%";f.style.background=color(pct);t.appendChild(f);
+      const pc=pace(b);if(pc!=null){const m=el("div","pace");m.style.left=pc+"%";m.title="time elapsed in this window";t.appendChild(m)}d.appendChild(t)}
+    const extra=[b.resets_at?"resets in "+until(b.resets_at):"",b.detail_text||""].filter(Boolean).join(" · ");if(extra)d.appendChild(el("div","small",extra));
+    c.appendChild(d)}
+  const rc=p.rate_limit_reset_credits;if(rc&&rc.available_count)c.appendChild(el("div","small",`${rc.available_count} banked reset(s) (read-only build: not spendable here)`));
+  return c}
+async function load(){
+  const all=[],notes=[];
+  for(const s of SOURCES){try{const r=await fetch(s+"/api/v1/usage",{cache:"no-store"});if(!r.ok){notes.push(`${s}: HTTP ${r.status}`);continue}const j=await r.json();if(Array.isArray(j))all.push(...j)}catch(e){if(s===location.origin)notes.push("server unreachable")}}
+  const main=document.getElementById("cards");main.replaceChildren(...all.map(card));
+  document.getElementById("meta").textContent=`updated ${new Date().toLocaleTimeString()} · ${all.length} provider rows`+(notes.length?" · "+notes.join("; "):"")}
+load();setInterval(load,60000);
+</script></body></html>
