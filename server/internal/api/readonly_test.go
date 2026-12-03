@@ -33,7 +33,7 @@ func TestReadOnlyBuildRefusesForeignHostAndProviderRoutes(t *testing.T) {
 
 func TestLoopbackHost(t *testing.T) {
 	for host, want := range map[string]bool{"127.0.0.1": true, "localhost:7823": true, "[::1]:7823": true, "LOCALHOST": true,
-		"127.0.0.1.nip.io": false, "evil.com": false, "": false} {
+		"headroom": true, "127.0.0.1.nip.io": false, "evil.com": false, "": false} {
 		if got := loopbackHost(host); got != want {
 			t.Errorf("loopbackHost(%q) = %v, want %v", host, got, want)
 		}

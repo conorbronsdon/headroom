@@ -46,7 +46,7 @@ func main() {
 	}
 	err := cli.Run(ctx, cli.Options{
 		Args: os.Args[1:], Env: os.Environ(), Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr,
-		Version: version, Serve: managedServe, Accounts: accountsCommand, FetchLocal: fetchLocalDesktop, // readonly-credentials build: no self-update, desktop launch or pairing
+		Version: version, Serve: managedServe, FetchLocal: fetchLocalDesktop, // readonly-credentials build: no self-update, desktop launch, pairing or account commands (they run `claude auth login`); configure accounts in config.yaml
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "headroom:", err)

@@ -59,7 +59,8 @@ func loopbackHost(host string) bool {
 	}
 	host = strings.Trim(strings.ToLower(host), "[]")
 	switch host {
-	case "127.0.0.1", "localhost", "::1":
+	case "127.0.0.1", "localhost", "::1",
+		"headroom": // the SSH receiver's fixed Host on its local Unix socket (sshaccess/protocol.go)
 		return true
 	}
 	return false

@@ -93,8 +93,12 @@ func New(opts Options) *Automation {
 
 // Observe runs after a completed poll, with the provider's fetch lock already
 // released. It re-reads disk state and never trusts an earlier evaluation.
+// ReadOnlyBuild disables every automatic reset, including authorizations a
+// previous build persisted (conorbronsdon/headroom readonly-credentials).
+var ReadOnlyBuild = true
+
 func (a *Automation) Observe(name string, entry poller.Entry) {
-	if a == nil {
+	if a == nil || ReadOnlyBuild {
 		return
 	}
 	provider := strings.ToLower(strings.TrimSpace(name))
